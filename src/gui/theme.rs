@@ -30,34 +30,34 @@ const fn rgb(hex: u32) -> Color32 {
 // ink. Dark mode keeps the same family on graphite with a green cast so the
 // accent stays recognisable in both modes.
 const LIGHT: Palette = Palette {
-    bg: rgb(0xf7f9f2),
-    chrome: rgb(0xeff3e6),
-    card: rgb(0xfcfdf8),
+    bg: rgb(0xf2f4ec),
+    chrome: rgb(0xe9ede0),
+    card: rgb(0xffffff),
     sunken: rgb(0xffffff),
-    line: rgb(0xe1e8d4),
-    text: rgb(0x212a1e),
-    muted: rgb(0x74806a),
-    accent: rgb(0x6fa254),
-    accent_text: rgb(0x55823e),
+    line: rgb(0xe2e7d9),
+    text: rgb(0x1f2619),
+    muted: rgb(0x7c8672),
+    accent: rgb(0x67a050),
+    accent_text: rgb(0x4f8238),
     on_accent: rgb(0xffffff),
-    soft: rgb(0xeaf2df),
+    soft: rgb(0xe7f1da),
     ok: rgb(0x4c8a44),
     warn: rgb(0x9a7b2e),
     bad: rgb(0xb05252),
 };
 
 const DARK: Palette = Palette {
-    bg: rgb(0x20261d),
-    chrome: rgb(0x1b211a),
-    card: rgb(0x283022),
-    sunken: rgb(0x232b1f),
-    line: rgb(0x3b4634),
+    bg: rgb(0x232a20),
+    chrome: rgb(0x1d231a),
+    card: rgb(0x2b3424),
+    sunken: rgb(0x283020),
+    line: rgb(0x3d4836),
     text: rgb(0xf1f5ea),
-    muted: rgb(0xaebba0),
+    muted: rgb(0xa9b69d),
     accent: rgb(0xaed48e),
     accent_text: rgb(0x9ccb7d),
     on_accent: rgb(0x1f2a16),
-    soft: rgb(0x2f3b24),
+    soft: rgb(0x33402a),
     ok: rgb(0x9ccb7d),
     warn: rgb(0xe5c578),
     bad: rgb(0xe58c8c),
@@ -71,8 +71,8 @@ pub fn palette(ui: &egui::Ui) -> &'static Palette {
     }
 }
 
-pub const RADIUS: u8 = 12;
-pub const RADIUS_SMALL: u8 = 9;
+pub const RADIUS: u8 = 10;
+pub const RADIUS_SMALL: u8 = 6;
 /// Installs Inter as the UI face, embedded in the binary.
 ///
 /// Inter is licensed under the SIL Open Font License, so shipping the files
@@ -174,19 +174,19 @@ pub fn apply(ctx: &egui::Context) {
     ctx.all_styles_mut(|style| {
         use egui::{FontFamily::Proportional, FontId, TextStyle};
         style.text_styles = [
-            (TextStyle::Heading, FontId::new(23.0, Proportional)),
-            (TextStyle::Body, FontId::new(15.0, Proportional)),
-            (TextStyle::Button, FontId::new(15.0, Proportional)),
-            (TextStyle::Small, FontId::new(13.0, Proportional)),
+            (TextStyle::Heading, FontId::new(17.0, Proportional)),
+            (TextStyle::Body, FontId::new(13.0, Proportional)),
+            (TextStyle::Button, FontId::new(13.0, Proportional)),
+            (TextStyle::Small, FontId::new(11.0, Proportional)),
             (
                 TextStyle::Monospace,
-                FontId::new(13.5, egui::FontFamily::Monospace),
+                FontId::new(12.0, egui::FontFamily::Monospace),
             ),
         ]
         .into();
-        style.spacing.item_spacing = egui::vec2(8.0, 10.0);
-        style.spacing.button_padding = egui::vec2(14.0, 8.0);
-        style.spacing.interact_size.y = 30.0;
+        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
+        style.spacing.button_padding = egui::vec2(10.0, 5.0);
+        style.spacing.interact_size.y = 24.0;
         // Always visible and taking its own column, not floating over the
         // content: a bar that only appears on hover leaves no sign that there is
         // more below, and this window is taller than it fits.

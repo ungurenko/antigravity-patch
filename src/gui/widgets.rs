@@ -40,7 +40,7 @@ pub fn icon_text(icon: &str, label: &str, color: egui::Color32) -> egui::text::L
         job.append(
             label,
             8.0,
-            egui::TextFormat::simple(egui::FontId::proportional(13.5), color),
+            egui::TextFormat::simple(egui::FontId::proportional(13.0), color),
         );
     }
     job
@@ -51,7 +51,7 @@ pub fn text_icon(label: &str, icon: &str, color: egui::Color32) -> egui::text::L
     job.append(
         label,
         0.0,
-        egui::TextFormat::simple(egui::FontId::proportional(13.5), color),
+        egui::TextFormat::simple(egui::FontId::proportional(13.0), color),
     );
     if !icon.is_empty() {
         job.append(
@@ -189,12 +189,20 @@ pub fn switch_row(
 }
 
 /// A titled block. Everything on the main screen lives in one of these.
+///
+/// macOS group style: plain white fill, no border, a hairline shadow — the
+/// group reads as one surface on the grey-green canvas.
 pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     egui::Frame::new()
-        .fill(theme::palette(ui).card)
+        .fill(theme::palette(ui).sunken)
         .corner_radius(CornerRadius::same(theme::RADIUS))
-        .inner_margin(egui::Margin::same(16))
-        .stroke(Stroke::new(1.0, theme::palette(ui).line))
+        .inner_margin(egui::Margin::same(14))
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 1],
+            blur: 4,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(14),
+        })
         .show(ui, |ui| {
             // Cards line up only if they are all the same width; sized to their
             // contents, a short one sits visibly narrower than its neighbour.
@@ -213,7 +221,7 @@ pub fn primary(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
             } else {
                 theme::palette(ui).muted
             })
-            .size(15.5),
+            .size(13.5),
     )
     .fill(if enabled {
         theme::palette(ui).accent
@@ -221,7 +229,7 @@ pub fn primary(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
         theme::palette(ui).sunken
     })
     .corner_radius(CornerRadius::same(theme::RADIUS_SMALL))
-    .min_size(egui::vec2(0.0, 38.0));
+    .min_size(egui::vec2(0.0, 30.0));
 
     ui.add_enabled(enabled, btn)
 }
@@ -240,7 +248,7 @@ pub fn hint(ui: &mut egui::Ui, text: &str) {
     ui.label(
         egui::RichText::new(text)
             .color(theme::palette(ui).muted)
-            .size(12.5),
+            .size(11.5),
     );
 }
 

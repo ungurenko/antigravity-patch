@@ -125,13 +125,13 @@ pub fn view(app: &mut App, ui: &mut egui::Ui) {
             });
     }
 
-    egui::Panel::left("main-nav")
-        .exact_size(172.0)
+    egui::Panel::top("main-nav")
+        .exact_size(46.0)
         .resizable(false)
         .frame(
             egui::Frame::new()
                 .fill(colors.chrome)
-                .inner_margin(egui::Margin::symmetric(10, 16)),
+                .inner_margin(egui::Margin::symmetric(12, 8)),
         )
         .show_separator_line(true)
         .show(ui, |ui| navigation(app, ui));
@@ -150,8 +150,20 @@ pub fn view(app: &mut App, ui: &mut egui::Ui) {
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         egui::Frame::new()
-                            .inner_margin(egui::Margin::symmetric(24, 14))
-                            .show(ui, |ui| page_content(app, ui));
+                            .inner_margin(egui::Margin::symmetric(24, 18))
+                            .show(ui, |ui| {
+                                // macOS System Settings proportion: the page is one
+                                // calm centered column, the log stays full width.
+                                let max_w = 560.0;
+                                let margin = ((ui.available_width() - max_w) / 2.0).max(0.0);
+                                ui.horizontal(|ui| {
+                                    ui.add_space(margin);
+                                    ui.vertical(|ui| {
+                                        ui.set_max_width(max_w);
+                                        page_content(app, ui);
+                                    });
+                                });
+                            });
                     });
         });
     deactivation_dialog(app, ui.ctx());
@@ -170,49 +182,64 @@ fn footer_panel(colors: &theme::Palette) -> egui::Panel {
         .show_separator_line(true)
 }
 
+/// Top toolbar: a macOS segmented control for pages, support links and the
+/// theme toggle pinned right. Replaces the old Windows-style sidebar.
 fn navigation(app: &mut App, ui: &mut egui::Ui) {
     let colors = theme::palette(ui);
-    ui.spacing_mut().item_spacing.y = 4.0;
-    for page in Page::ALL {
-        let selected = page == app.main_view.page;
-        let color = if selected {
-            colors.accent_text
-        } else {
-            colors.text
-        };
-        let button = egui::Button::selectable(
-            selected,
-            widgets::icon_text(page.icon(), page.label(), color),
-        )
-        .fill(if selected { colors.soft } else { colors.card })
-        .stroke(egui::Stroke::NONE)
-        .min_size(egui::vec2(ui.available_width(), 36.0));
-        if ui.add(button).clicked() && !selected {
-            app.main_view.open(page);
-            app.log_all_selected = false;
+    ui.spacing_mut().item_spacing.x = 4.0;
+    ui.horizontal(|ui| {
+        for page in Page::ALL {
+            let selected = page == app.main_view.page;
+            let button = egui::Button::selectable(
+                selected,
+                egui::RichText::new(page.label()).color(if selected {
+                    colors.on_accent
+                } else {
+                    colors.text
+                }),
+            )
+            .fill(if selected {
+                colors.accent
+            } else {
+                egui::Color32::TRANSPARENT
+            })
+            .stroke(if selected {
+                egui::Stroke::NONE
+            } else {
+                egui::Stroke::new(1.0, colors.line)
+            })
+            .min_size(egui::vec2(0.0, 26.0));
+            if ui.add(button).clicked() && !selected {
+                app.main_view.open(page);
+                app.log_all_selected = false;
+            }
         }
-    }
-    ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
-        if ui
-            .link(widgets::text_icon(
-                "Поддержать",
-                widgets::HEART,
-                colors.accent_text,
-            ))
-            .clicked()
-        {
-            crate::utils::open_url_as_user(DONATE_URL);
-        }
-        if ui
-            .link(widgets::text_icon(
-                "Группа в ТГ",
-                widgets::SEND,
-                colors.accent_text,
-            ))
-            .clicked()
-        {
-            crate::utils::open_url_as_user(TELEGRAM_GROUP_URL);
-        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            theme_toggle(app, ui);
+            super::update_controls::update_button(app, ui);
+            #[cfg(windows)]
+            elevate_button(app, ui);
+            if ui
+                .link(widgets::text_icon(
+                    "Поддержать",
+                    widgets::HEART,
+                    colors.accent_text,
+                ))
+                .clicked()
+            {
+                crate::utils::open_url_as_user(DONATE_URL);
+            }
+            if ui
+                .link(widgets::text_icon(
+                    "Группа в ТГ",
+                    widgets::SEND,
+                    colors.accent_text,
+                ))
+                .clicked()
+            {
+                crate::utils::open_url_as_user(TELEGRAM_GROUP_URL);
+            }
+        });
     });
 }
 
@@ -383,16 +410,8 @@ fn elevate_button(app: &mut App, ui: &mut egui::Ui) {
 }
 
 fn title(app: &mut App, ui: &mut egui::Ui, text: &str) {
-    ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(text).size(24.0).strong());
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            theme_toggle(app, ui);
-            super::update_controls::update_button(app, ui);
-            #[cfg(windows)]
-            elevate_button(app, ui);
-        });
-    });
-    ui.add_space(8.0);
+    ui.label(egui::RichText::new(text).size(17.0).strong());
+    ui.add_space(6.0);
 }
 
 fn theme_toggle(app: &mut App, ui: &mut egui::Ui) {
@@ -462,12 +481,12 @@ fn status_card(app: &mut App, ui: &mut egui::Ui) {
         return;
     };
     let h = status::headline(&f);
-    let (icon, accent, fill) = match h.tone {
-        Tone::Ok => (widgets::ANSWER, colors.accent_text, colors.soft),
-        Tone::Wait => (widgets::WAIT, colors.accent_text, colors.soft),
-        Tone::Fixing => (widgets::REPAIR, colors.warn, colors.card),
-        Tone::Action => (widgets::ALERT, colors.bad, colors.card),
-        Tone::Off => (widgets::POWER, colors.muted, colors.card),
+    let (icon, accent) = match h.tone {
+        Tone::Ok => (widgets::ANSWER, colors.accent_text),
+        Tone::Wait => (widgets::WAIT, colors.accent_text),
+        Tone::Fixing => (widgets::REPAIR, colors.warn),
+        Tone::Action => (widgets::ALERT, colors.bad),
+        Tone::Off => (widgets::POWER, colors.muted),
     };
     // Ages on the card count up on their own; without a repaint «минуту назад»
     // would stay «минуту назад» until the mouse moved.
@@ -480,44 +499,56 @@ fn status_card(app: &mut App, ui: &mut egui::Ui) {
     let mut copy = false;
     let mut reveal: Option<std::path::PathBuf> = None;
     egui::Frame::new()
-        .fill(fill)
+        .fill(colors.card)
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 1],
+            blur: 4,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(14),
+        })
         .corner_radius(egui::CornerRadius::same(theme::RADIUS))
-        .inner_margin(egui::Margin::same(16))
+        .inner_margin(egui::Margin::same(18))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(egui::vec2(34.0, 34.0), egui::Sense::hover());
-                ui.painter().rect_filled(rect, egui::CornerRadius::same(6), colors.bg);
+            ui.vertical_centered(|ui| {
+                // macOS hero card: one tinted round icon, one verdict, one line
+                // of context, the action right under them — all centered.
+                let (circle, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::hover());
+                ui.painter().circle_filled(circle.center(), 22.0, colors.soft);
                 ui.painter().text(
-                    rect.center(), egui::Align2::CENTER_CENTER, icon, theme::icon_font(19.0), accent,
+                    circle.center(), egui::Align2::CENTER_CENTER, icon, theme::icon_font(22.0), accent,
                 );
+                ui.add_space(2.0);
                 if h.tone == Tone::Ok {
-                    ui.vertical(|ui| {
-                        ui.label(egui::RichText::new("Модель ответила").size(22.0).strong());
-                        if let Some(ago) = f.answer {
-                            ui.label(egui::RichText::new(format!("Последний ответ {}", status::ago_text(ago))).size(12.5).color(colors.muted));
-                        }
-                    });
+                    ui.label(egui::RichText::new("Модель ответила").size(17.0).strong());
+                    let mut sub = String::new();
+                    if let Some(ago) = f.answer {
+                        sub.push_str(&format!("Последний ответ {}", status::ago_text(ago)));
+                    }
                     if let Some(route) = f.route.as_deref().filter(|r| !r.is_empty()) {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            route_badge_box(ui, route, colors);
-                        });
+                        if !sub.is_empty() {
+                            sub.push_str(" · ");
+                        }
+                        sub.push_str("маршрут ");
+                        sub.push_str(route);
+                    }
+                    if !sub.is_empty() {
+                        ui.label(egui::RichText::new(sub).size(12.0).color(colors.muted));
                     }
                 } else {
-                    ui.label(egui::RichText::new(&h.title).size(22.0).strong());
+                    ui.label(egui::RichText::new(&h.title).size(17.0).strong());
+                    ui.label(egui::RichText::new(&h.detail).size(12.0).color(colors.muted));
+                }
+                if let Some(action) = h.action {
+                    ui.add_space(8.0);
+                    if widgets::primary(ui, action.label(), !busy).clicked() {
+                        pressed = Some(action);
+                    }
                 }
             });
-            if h.tone != Tone::Ok {
-                ui.label(egui::RichText::new(&h.detail).size(13.5).color(colors.text));
-            }
-            if let Some(action) = h.action {
-                ui.add_space(10.0);
-                if widgets::primary(ui, action.label(), !busy).clicked() {
-                    pressed = Some(action);
-                }
-            }
             if super::report::ENABLED {
                 ui.add_space(10.0);
+                ui.vertical_centered(|ui| {
                 // The saved file is named on a line of its own, under the buttons.
                 // A report the size of these is pasted into a chat as a wall of
                 // text nobody reads and half of them arrive truncated, so the file
@@ -574,6 +605,7 @@ fn status_card(app: &mut App, ui: &mut egui::Ui) {
                     );
                     ui.ctx().request_repaint_after(Duration::from_millis(500));
                 }
+                });
             }
         });
 
@@ -668,67 +700,57 @@ const REPORT_SHOWN_FOR: Duration = Duration::from_secs(30);
 
 fn overview(app: &mut App, ui: &mut egui::Ui) {
     status_card(app, ui);
-    ui.add_space(8.0);
-    if ui.available_width() >= 620.0 {
-        ui.scope(|ui| {
-            ui.spacing_mut().item_spacing.x = 24.0;
-            let painter = ui.painter().clone();
-            ui.columns(2, |columns| {
-                account_controls(app, &mut columns[0]);
-                network_controls(app, &mut columns[1]);
-                let left = columns[0].min_rect();
-                let right = columns[1].min_rect();
-                painter.vline(
-                    (left.right() + right.left()) / 2.0,
-                    left.top()..=left.bottom().max(right.bottom()),
-                    egui::Stroke::new(1.0, theme::palette(&columns[0]).line),
-                );
-            });
-        });
-    } else {
-        account_controls(app, ui);
-        ui.add_space(8.0);
-        network_controls(app, ui);
-    }
+    ui.add_space(18.0);
+    section_title(ui, "Переключатели");
+    widgets::card(ui, |ui| {
+        cap_row(app, ui, Cap::ClientPatch);
+        ui.separator();
+        bypass_master(app, ui);
+        ui.separator();
+        cap_row(app, ui, Cap::Watchdog);
+        ui.separator();
+        cap_row(app, ui, Cap::Dns);
+        ui.separator();
+        cap_row(app, ui, Cap::LocalProxy);
+        ui.separator();
+        cap_row(app, ui, Cap::OwnProxy);
+        #[cfg(windows)]
+        {
+            ui.separator();
+            app.startup.view(ui);
+        }
+    });
 }
 
 fn section_title(ui: &mut egui::Ui, label: &str) {
-    ui.label(egui::RichText::new(label).size(15.0).strong());
+    // macOS System Settings group label: small, muted, above the group.
+    ui.label(
+        egui::RichText::new(label)
+            .size(13.0)
+            .color(theme::palette(ui).muted),
+    );
+    ui.add_space(2.0);
 }
 
-fn account_controls(app: &mut App, ui: &mut egui::Ui) {
-    section_title(ui, "Управление");
-    cap_row(app, ui, Cap::ClientPatch);
-    ui.separator();
-    bypass_master(app, ui);
-    ui.separator();
-    cap_row(app, ui, Cap::Watchdog);
-    #[cfg(windows)]
-    {
-        ui.separator();
-        app.startup.view(ui);
-    }
-}
-
-fn network_controls(app: &mut App, ui: &mut egui::Ui) {
-    section_title(ui, "Сеть и прокси");
-    let caps = [Cap::Dns, Cap::LocalProxy, Cap::OwnProxy];
-    for (index, cap) in caps.into_iter().enumerate() {
-        if index > 0 {
-            ui.separator();
-        }
-        cap_row(app, ui, cap);
-    }
-}
-
+/// One switch row inside a group: a soft green icon square, the control name,
+/// and the switch pinned right. Row iconography replaces the old two-column
+/// split with divider.
 fn control_label(ui: &mut egui::Ui, icon: &str, title: &str, hint: &str) {
     let colors = theme::palette(ui);
-    ui.add(egui::Label::new(widgets::icon_text(
-        icon,
-        title,
-        colors.text,
-    )))
-    .on_hover_text(hint);
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::hover());
+        ui.painter()
+            .rect_filled(rect, egui::CornerRadius::same(7), colors.soft);
+        ui.painter().text(
+            rect.center(),
+            egui::Align2::CENTER_CENTER,
+            icon,
+            theme::icon_font(14.0),
+            colors.accent_text,
+        );
+        ui.add(egui::Label::new(egui::RichText::new(title).size(13.0)))
+            .on_hover_text(hint);
+    });
 }
 
 fn bypass_master(app: &mut App, ui: &mut egui::Ui) {
