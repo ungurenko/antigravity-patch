@@ -182,43 +182,44 @@ fn footer_panel(colors: &theme::Palette) -> egui::Panel {
         .show_separator_line(true)
 }
 
-/// Top toolbar: a macOS segmented control for pages, support links and the
-/// theme toggle pinned right. Replaces the old Windows-style sidebar.
+/// Top toolbar: a single gear menu holding everything secondary, theme toggle
+/// beside it. The main screen stays one hero card and one button.
 fn navigation(app: &mut App, ui: &mut egui::Ui) {
     let colors = theme::palette(ui);
     ui.spacing_mut().item_spacing.x = 4.0;
     ui.horizontal(|ui| {
-        for page in Page::ALL {
-            let selected = page == app.main_view.page;
-            let button = egui::Button::selectable(
-                selected,
-                egui::RichText::new(page.label()).color(if selected {
-                    colors.on_accent
-                } else {
-                    colors.text
-                }),
-            )
-            .fill(if selected {
-                colors.accent
-            } else {
-                egui::Color32::TRANSPARENT
-            })
-            .stroke(if selected {
-                egui::Stroke::NONE
-            } else {
-                egui::Stroke::new(1.0, colors.line)
-            })
-            .min_size(egui::vec2(0.0, 26.0));
-            if ui.add(button).clicked() && !selected {
-                app.main_view.open(page);
-                app.log_all_selected = false;
-            }
-        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             theme_toggle(app, ui);
             super::update_controls::update_button(app, ui);
             #[cfg(windows)]
             elevate_button(app, ui);
+            let menu_resp = ui.menu_button(
+                egui::RichText::new(widgets::SETTINGS)
+                    .font(theme::icon_font(17.0))
+                    .color(colors.text),
+                |ui| {
+                    for page in Page::ALL {
+                        if ui
+                            .button(
+                                egui::RichText::new(page.label()).color(if page
+                                    == app.main_view.page
+                                {
+                                    colors.accent_text
+                                } else {
+                                    colors.text
+                                }),
+                            )
+                            .clicked()
+                        {
+                            app.main_view.open(page);
+                            app.log_all_selected = false;
+                        }
+                    }
+                },
+            );
+            if app.main_view.page != Page::Overview {
+                menu_resp.response.on_hover_text("Вернуться на главный экран: клик по иконке");
+            }
             if ui
                 .link(widgets::text_icon(
                     "Поддержать",
@@ -245,9 +246,10 @@ fn navigation(app: &mut App, ui: &mut egui::Ui) {
 
 fn page_content(app: &mut App, ui: &mut egui::Ui) {
     match app.main_view.page {
+        // The main screen is the hero card and its one action. Everything
+        // secondary lives behind the gear menu.
         Page::Overview => {
-            title(app, ui, Page::Overview.label());
-            license(app, ui);
+            ui.add_space(56.0);
             #[cfg(debug_assertions)]
             if let Some(activation) = &mut app.store_test {
                 activation.view(ui);
@@ -259,6 +261,8 @@ fn page_content(app: &mut App, ui: &mut egui::Ui) {
             integration(app, ui);
         }
         Page::Settings => {
+            license(app, ui);
+            ui.add_space(8.0);
             title(app, ui, Page::Settings.label());
             settings(app, ui);
         }
@@ -513,14 +517,14 @@ fn status_card(app: &mut App, ui: &mut egui::Ui) {
             ui.vertical_centered(|ui| {
                 // macOS hero card: one tinted round icon, one verdict, one line
                 // of context, the action right under them — all centered.
-                let (circle, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::hover());
-                ui.painter().circle_filled(circle.center(), 22.0, colors.soft);
+                let (circle, _) = ui.allocate_exact_size(egui::vec2(56.0, 56.0), egui::Sense::hover());
+                ui.painter().circle_filled(circle.center(), 28.0, colors.soft);
                 ui.painter().text(
-                    circle.center(), egui::Align2::CENTER_CENTER, icon, theme::icon_font(22.0), accent,
+                    circle.center(), egui::Align2::CENTER_CENTER, icon, theme::icon_font(26.0), accent,
                 );
-                ui.add_space(2.0);
+                ui.add_space(6.0);
                 if h.tone == Tone::Ok {
-                    ui.label(egui::RichText::new("Модель ответила").size(17.0).strong());
+                    ui.label(egui::RichText::new("Модель ответила").size(19.0).strong());
                     let mut sub = String::new();
                     if let Some(ago) = f.answer {
                         sub.push_str(&format!("Последний ответ {}", status::ago_text(ago)));
@@ -536,7 +540,7 @@ fn status_card(app: &mut App, ui: &mut egui::Ui) {
                         ui.label(egui::RichText::new(sub).size(12.0).color(colors.muted));
                     }
                 } else {
-                    ui.label(egui::RichText::new(&h.title).size(17.0).strong());
+                    ui.label(egui::RichText::new(&h.title).size(19.0).strong());
                     ui.label(egui::RichText::new(&h.detail).size(12.0).color(colors.muted));
                 }
                 if let Some(action) = h.action {
@@ -700,26 +704,6 @@ const REPORT_SHOWN_FOR: Duration = Duration::from_secs(30);
 
 fn overview(app: &mut App, ui: &mut egui::Ui) {
     status_card(app, ui);
-    ui.add_space(18.0);
-    section_title(ui, "Переключатели");
-    widgets::card(ui, |ui| {
-        cap_row(app, ui, Cap::ClientPatch);
-        ui.separator();
-        bypass_master(app, ui);
-        ui.separator();
-        cap_row(app, ui, Cap::Watchdog);
-        ui.separator();
-        cap_row(app, ui, Cap::Dns);
-        ui.separator();
-        cap_row(app, ui, Cap::LocalProxy);
-        ui.separator();
-        cap_row(app, ui, Cap::OwnProxy);
-        #[cfg(windows)]
-        {
-            ui.separator();
-            app.startup.view(ui);
-        }
-    });
 }
 
 fn section_title(ui: &mut egui::Ui, label: &str) {
@@ -1439,6 +1423,26 @@ fn settings(app: &mut App, ui: &mut egui::Ui) {
     egui::CollapsingHeader::new("Дополнительные параметры сети")
         .default_open(dev_open())
         .show(ui, |ui| advanced_network(app, ui));
+    ui.add_space(10.0);
+    section_title(ui, "Переключатели");
+    widgets::card(ui, |ui| {
+        cap_row(app, ui, Cap::ClientPatch);
+        ui.separator();
+        bypass_master(app, ui);
+        ui.separator();
+        cap_row(app, ui, Cap::Watchdog);
+        ui.separator();
+        cap_row(app, ui, Cap::Dns);
+        ui.separator();
+        cap_row(app, ui, Cap::LocalProxy);
+        ui.separator();
+        cap_row(app, ui, Cap::OwnProxy);
+        #[cfg(windows)]
+        {
+            ui.separator();
+            app.startup.view(ui);
+        }
+    });
 }
 
 fn proxy_configured(app: &App, cap: Cap) -> bool {
