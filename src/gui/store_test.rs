@@ -74,7 +74,7 @@ impl Activation {
 
     pub(super) fn view(&mut self, ui: &mut egui::Ui) {
         ui.group(|ui| {
-            ui.strong("Тест лицензии AI Unlocker");
+            ui.strong("Тест лицензии Гравитона");
             if self.active {
                 ui.colored_label(super::theme::palette(ui).ok, "Тестовая лицензия активна");
                 return;

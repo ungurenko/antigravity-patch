@@ -265,7 +265,7 @@ fn license(app: &mut App, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.strong("Лицензия AI Unlocker:");
+                ui.strong("Лицензия Гравитона:");
                 if paid {
                     widgets::badge(ui, "PAID", colors.soft, colors.accent_text);
                 } else {

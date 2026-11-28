@@ -80,7 +80,7 @@ use asar::extract_asar;
 use patch_binary::patch_all_binaries;
 use patch_ide::{is_new_desktop_architecture, patch_desktop, patch_extension_js, patch_ide};
 
-pub(crate) const APP_NAME: &str = "AI Unlocker";
+pub(crate) const APP_NAME: &str = "Гравитон";
 
 pub fn clean_input_path(input: &str) -> String {
     let mut s = input.trim();

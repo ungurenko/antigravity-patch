@@ -25,7 +25,7 @@ impl Update {
     pub(super) fn progress(&self) -> Option<&'static str> {
         match self {
             Self::Preparing(_) => Some("Скачиваем и проверяем обновление…"),
-            Self::Restarting => Some("Перезапускаем AI Unlocker…"),
+            Self::Restarting => Some("Перезапускаем Гравитон…"),
             _ => None,
         }
     }
@@ -70,7 +70,7 @@ pub(super) fn update_button(app: &mut App, ui: &mut egui::Ui) {
             ui.add_enabled(
                 !app.is_busy() && matches!(app.app_update, Update::Idle),
                 egui::Button::new(
-                    egui::RichText::new("Обновить AI Unlocker")
+                    egui::RichText::new("Обновить Гравитон")
                         .color(color)
                         .strong(),
                 )
@@ -119,7 +119,7 @@ pub(super) fn update_dialog(app: &mut App, ctx: &egui::Context) {
         Update::Idle => {}
         Update::Manual => {
             let modal = egui::Modal::new(egui::Id::new("manual-update")).show(ctx, |ui| {
-                ui.heading("Обновление AI Unlocker");
+                ui.heading("Обновление Гравитон");
                 ui.label("Скачайте установщик для своей системы со страницы релизов.");
                 ui.button("Открыть релизы").clicked()
             });
@@ -134,7 +134,7 @@ pub(super) fn update_dialog(app: &mut App, ctx: &egui::Context) {
             egui::Modal::new(egui::Id::new("preparing-update")).show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label("Подготовка обновления AI Unlocker…");
+                    ui.label("Подготовка обновления Гравитон…");
                 });
             });
         }

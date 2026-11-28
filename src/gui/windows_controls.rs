@@ -45,7 +45,7 @@ impl Startup {
         let mut enabled = self.enabled.unwrap_or(false);
         if ui
             .add_enabled_ui(self.enabled.is_some() && self.task.is_none(), |ui| {
-                ui.checkbox(&mut enabled, "Автозапуск оболочки AI Unlocker")
+                ui.checkbox(&mut enabled, "Автозапуск оболочки Гравитона")
             })
             .inner
             .changed()

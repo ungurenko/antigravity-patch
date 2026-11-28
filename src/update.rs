@@ -332,28 +332,14 @@ pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
 }
 
 /// Check GitHub Releases at startup and every eight hours while the UI is open.
+///
+/// Graviton fork: the built-in self-updater would overwrite our redesigned
+/// binary with the official release, so update checks are disabled here. We
+/// take upstream changes as git merges from the `upstream` remote instead.
 pub fn spawn_watch(tx: std::sync::mpsc::Sender<Option<ReleaseInfo>>, wake: Box<dyn Fn() + Send>) {
-    std::thread::Builder::new()
-        .name("update-watch".to_string())
-        .spawn(move || loop {
-            match fetch_latest_release() {
-                Ok(release) => {
-                    if tx.send(release.is_newer_than_current().then_some(release)).is_err() {
-                        return;
-                    }
-                    wake();
-                }
-                Err(error) => {
-                    #[cfg(debug_assertions)]
-                    eprintln!("update check failed: {}", error);
-                    #[cfg(not(debug_assertions))]
-                    let _ = error;
-                }
-            }
-            std::thread::sleep(CHECK_INTERVAL);
-        })
-        .ok();
+    let _ = (tx, wake);
 }
+
 
 #[cfg(test)]
 mod tests {

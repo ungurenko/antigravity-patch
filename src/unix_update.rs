@@ -33,7 +33,7 @@ fn install_parent() -> Option<PathBuf> {
 fn installed_exe() -> Option<PathBuf> {
     let parent = install_parent()?;
     #[cfg(target_os = "macos")]
-    return Some(parent.join("AI Unlocker.app/Contents/MacOS/ag_unlocker"));
+    return Some(parent.join("Гравитон.app/Contents/MacOS/ag_unlocker"));
     #[cfg(not(target_os = "macos"))]
     return Some(parent.join("ag_unlocker"));
 }
@@ -93,7 +93,7 @@ impl Drop for PreparedUpdate {
 
 fn clean_staging(staging: &Path) {
     if let Err(error) = fs::remove_dir_all(staging) {
-        eprintln!("AI Unlocker update cleanup: {error}");
+        eprintln!("Гравитон update cleanup: {error}");
     }
 }
 
@@ -120,7 +120,7 @@ fn run(command: &mut Command, timeout: Duration) -> Result<(), String> {
 pub fn prepare(release: &ReleaseInfo) -> Result<PreparedUpdate, String> {
     let (asset, digest, bundle) = installer_asset(release)
         .ok_or("Для версии нет проверяемого установщика для этой системы")?;
-    let parent = install_parent().ok_or("Не найден каталог установленного AI Unlocker")?;
+    let parent = install_parent().ok_or("Не найден каталог установленного Гравитон")?;
     let staging = update::staging_path_in(&parent)?;
     fs::DirBuilder::new()
         .mode(0o700)
@@ -202,7 +202,7 @@ pub fn finish_if_requested() {
     #[cfg(target_os = "macos")]
     if mode.as_deref() == Some("--install-macos-bundle".as_ref()) {
         if let Err(error) = publish_macos_bundle() {
-            eprintln!("Сбой установки AI Unlocker: {error}");
+            eprintln!("Сбой установки Гравитон: {error}");
             std::process::exit(1);
         }
         std::process::exit(0);
@@ -247,7 +247,7 @@ pub fn finish_if_requested() {
     let result = finish(parent, &staging.join(bundle).join(INSTALLER), &exe);
     clean_staging(&staging);
     if let Err(error) = result {
-        crate::utils::message_box("Обновление AI Unlocker", &error);
+        crate::utils::message_box("Обновление Гравитон", &error);
         std::process::exit(1);
     }
     std::process::exit(0);
@@ -267,7 +267,7 @@ fn publish_macos_bundle() -> Result<(), Box<dyn std::error::Error>> {
         .nth(3)
         .ok_or("Не найден подготовленный пакет")?;
     let workspace = staged.parent().ok_or("Не найден временный каталог")?;
-    if staged.file_name() != Some("AI Unlocker.app".as_ref())
+    if staged.file_name() != Some("Гравитон.app".as_ref())
         || workspace.parent() != Some(directory.as_path())
         || !workspace
             .file_name()
@@ -276,12 +276,12 @@ fn publish_macos_bundle() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("Неожиданное расположение подготовленного пакета".into());
     }
-    let installed = directory.join("AI Unlocker.app");
+    let installed = directory.join("Гравитон.app");
     let mode = match fs::symlink_metadata(&installed) {
         Ok(meta) if meta.is_dir() && installed.join("Contents/MacOS/ag_unlocker").is_file() => {
             libc::RENAME_SWAP
         }
-        Ok(_) => return Err("Путь AI Unlocker.app уже занят".into()),
+        Ok(_) => return Err("Путь Гравитон.app уже занят".into()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => libc::RENAME_EXCL,
         Err(error) => return Err(error.into()),
     };
@@ -309,7 +309,7 @@ fn finish(parent: libc::pid_t, installer: &Path, exe: &Path) -> Result<(), Strin
     // process exited, without mistaking a reused PID for the original GUI.
     while unsafe { libc::getppid() } == parent {
         if Instant::now() >= deadline {
-            return Err("AI Unlocker не завершился. Попробуйте обновить его снова.".into());
+            return Err("Гравитон не завершился. Попробуйте обновить его снова.".into());
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -328,7 +328,7 @@ fn finish(parent: libc::pid_t, installer: &Path, exe: &Path) -> Result<(), Strin
     }
     let restarted = restart
         .spawn()
-        .map_err(|error| format!("Не удалось перезапустить AI Unlocker: {error}"));
+        .map_err(|error| format!("Не удалось перезапустить Гравитон: {error}"));
     match (installed, restarted) {
         (Ok(()), Ok(_)) => Ok(()),
         (Err(error), Ok(_)) | (Ok(()), Err(error)) => Err(error),

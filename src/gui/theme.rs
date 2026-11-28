@@ -1,4 +1,7 @@
 //! Shared palettes and typography for the native window.
+//!
+//! Graviton edition: a light, calm Notion/Apple-minimal look in soft
+//! salad-green tones — low contrast, generous whitespace, quiet hierarchy.
 
 use eframe::egui::{self, Color32, CornerRadius, Stroke};
 
@@ -23,38 +26,41 @@ const fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
 
+// THEME-NOTES: light salad-green surfaces, one green accent, soft black-green
+// ink. Dark mode keeps the same family on graphite with a green cast so the
+// accent stays recognisable in both modes.
 const LIGHT: Palette = Palette {
-    bg: rgb(0xfbfcfe),
-    chrome: rgb(0xeef1f5),
-    card: rgb(0xf0f4f8),
+    bg: rgb(0xf7f9f2),
+    chrome: rgb(0xeff3e6),
+    card: rgb(0xfcfdf8),
     sunken: rgb(0xffffff),
-    line: rgb(0xdce2ea),
-    text: rgb(0x242a35),
-    muted: rgb(0x586474),
-    accent: rgb(0x245d98),
-    accent_text: rgb(0x145ca1),
+    line: rgb(0xe1e8d4),
+    text: rgb(0x212a1e),
+    muted: rgb(0x74806a),
+    accent: rgb(0x6fa254),
+    accent_text: rgb(0x55823e),
     on_accent: rgb(0xffffff),
-    soft: rgb(0xe1eefb),
-    ok: rgb(0x257346),
-    warn: rgb(0x875018),
-    bad: rgb(0xa22b34),
+    soft: rgb(0xeaf2df),
+    ok: rgb(0x4c8a44),
+    warn: rgb(0x9a7b2e),
+    bad: rgb(0xb05252),
 };
 
 const DARK: Palette = Palette {
-    bg: rgb(0x24272f),
-    chrome: rgb(0x1e2129),
-    card: rgb(0x2d323d),
-    sunken: rgb(0x222630),
-    line: rgb(0x3c424e),
-    text: rgb(0xf0f3fa),
-    muted: rgb(0xb1bdce),
-    accent: rgb(0xa8d4ff),
-    accent_text: rgb(0x9cd0ff),
-    on_accent: rgb(0x102842),
-    soft: rgb(0x273c51),
-    ok: rgb(0xa6dfb1),
-    warn: rgb(0xf5c48c),
-    bad: rgb(0xffaaa9),
+    bg: rgb(0x20261d),
+    chrome: rgb(0x1b211a),
+    card: rgb(0x283022),
+    sunken: rgb(0x232b1f),
+    line: rgb(0x3b4634),
+    text: rgb(0xf1f5ea),
+    muted: rgb(0xaebba0),
+    accent: rgb(0xaed48e),
+    accent_text: rgb(0x9ccb7d),
+    on_accent: rgb(0x1f2a16),
+    soft: rgb(0x2f3b24),
+    ok: rgb(0x9ccb7d),
+    warn: rgb(0xe5c578),
+    bad: rgb(0xe58c8c),
 };
 
 pub fn palette(ui: &egui::Ui) -> &'static Palette {
@@ -65,34 +71,29 @@ pub fn palette(ui: &egui::Ui) -> &'static Palette {
     }
 }
 
-pub const RADIUS: u8 = 8;
-pub const RADIUS_SMALL: u8 = 6;
-
-/// Installs Segoe UI Semibold as the UI face, when the machine has it.
+pub const RADIUS: u8 = 12;
+pub const RADIUS_SMALL: u8 = 9;
+/// Installs Inter as the UI face, embedded in the binary.
 ///
-/// Loaded from the system font directory rather than embedded: Segoe UI is
-/// licensed to Windows, not redistributable, so shipping the file inside the exe
-/// would be a licensing problem. Reading the copy the user already has is not.
-///
-/// egui's own fonts stay behind it as fallbacks, so a glyph Segoe lacks still
-/// renders and a machine without the file (any Linux box, a stripped Windows
-/// image) simply keeps the default face instead of showing nothing.
+/// Inter is licensed under the SIL Open Font License, so shipping the files
+/// inside the exe is fine. The SemiBold face is registered first for the
+/// heading/button styles, Regular carries body text. egui's own fonts stay
+/// behind them as fallbacks, so a glyph Inter lacks still renders.
 fn install_font(ctx: &egui::Context) {
-    let dir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".to_string());
-    // Semibold first, as asked; plain Segoe UI is the near-miss worth taking
-    // before falling all the way back to Ubuntu-Light.
-    let candidates = ["seguisb.ttf", "segoeui.ttf"];
-    let segoe = candidates.iter().find_map(|f| {
-        let path = std::path::Path::new(&dir).join("Fonts").join(f);
-        std::fs::read(&path).ok().map(|b| (*f, b))
-    });
-
     let mut fonts = egui::FontDefinitions::default();
-    if let Some((name, bytes)) = segoe {
-        fonts.font_data.insert(
-            name.to_string(),
-            std::sync::Arc::new(egui::FontData::from_owned(bytes)),
-        );
+    for (name, bytes) in [
+        (
+            "Inter-SemiBold",
+            include_bytes!("../../assets/fonts/Inter-SemiBold.ttf").as_slice(),
+        ),
+        (
+            "Inter-Regular",
+            include_bytes!("../../assets/fonts/Inter-Regular.ttf").as_slice(),
+        ),
+    ] {
+        fonts
+            .font_data
+            .insert(name.to_string(), std::sync::Arc::new(egui::FontData::from_static(bytes)));
         fonts
             .families
             .entry(egui::FontFamily::Proportional)
@@ -128,9 +129,8 @@ pub fn set_preference(ctx: &egui::Context, mode: crate::settings::ThemeMode) {
 
 /// Applies the theme to a context. Called once at startup.
 ///
-/// egui ships Ubuntu-Light and Hack as its default fonts and both carry the
-/// Cyrillic block, so a Russian UI renders even when `install_font` finds
-/// nothing — verified by running the licence screen, not assumed.
+/// Inter carries the Cyrillic block, so a Russian UI renders fully; egui's
+/// default fonts stay as fallback for anything Inter lacks.
 pub fn apply(ctx: &egui::Context) {
     install_font(ctx);
 
@@ -152,7 +152,11 @@ pub fn apply(ctx: &egui::Context) {
                 colors.line,
             ),
             (&mut visuals.widgets.inactive, colors.sunken, colors.line),
-            (&mut visuals.widgets.hovered, colors.card, colors.accent),
+            (
+                &mut visuals.widgets.hovered,
+                colors.sunken,
+                colors.accent,
+            ),
             (&mut visuals.widgets.active, colors.soft, colors.accent),
             (&mut visuals.widgets.open, colors.soft, colors.accent),
         ] {
@@ -170,19 +174,19 @@ pub fn apply(ctx: &egui::Context) {
     ctx.all_styles_mut(|style| {
         use egui::{FontFamily::Proportional, FontId, TextStyle};
         style.text_styles = [
-            (TextStyle::Heading, FontId::new(21.0, Proportional)),
-            (TextStyle::Body, FontId::new(14.5, Proportional)),
-            (TextStyle::Button, FontId::new(14.5, Proportional)),
-            (TextStyle::Small, FontId::new(12.5, Proportional)),
+            (TextStyle::Heading, FontId::new(23.0, Proportional)),
+            (TextStyle::Body, FontId::new(15.0, Proportional)),
+            (TextStyle::Button, FontId::new(15.0, Proportional)),
+            (TextStyle::Small, FontId::new(13.0, Proportional)),
             (
                 TextStyle::Monospace,
-                FontId::new(13.0, egui::FontFamily::Monospace),
+                FontId::new(13.5, egui::FontFamily::Monospace),
             ),
         ]
         .into();
-        style.spacing.item_spacing = egui::vec2(8.0, 8.0);
-        style.spacing.button_padding = egui::vec2(10.0, 6.0);
-        style.spacing.interact_size.y = 26.0;
+        style.spacing.item_spacing = egui::vec2(8.0, 10.0);
+        style.spacing.button_padding = egui::vec2(14.0, 8.0);
+        style.spacing.interact_size.y = 30.0;
         // Always visible and taking its own column, not floating over the
         // content: a bar that only appears on hover leaves no sign that there is
         // more below, and this window is taller than it fits.

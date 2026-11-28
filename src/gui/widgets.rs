@@ -193,7 +193,7 @@ pub fn card<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     egui::Frame::new()
         .fill(theme::palette(ui).card)
         .corner_radius(CornerRadius::same(theme::RADIUS))
-        .inner_margin(egui::Margin::same(14))
+        .inner_margin(egui::Margin::same(16))
         .stroke(Stroke::new(1.0, theme::palette(ui).line))
         .show(ui, |ui| {
             // Cards line up only if they are all the same width; sized to their
@@ -213,7 +213,7 @@ pub fn primary(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
             } else {
                 theme::palette(ui).muted
             })
-            .size(15.0),
+            .size(15.5),
     )
     .fill(if enabled {
         theme::palette(ui).accent
@@ -221,7 +221,7 @@ pub fn primary(ui: &mut egui::Ui, text: &str, enabled: bool) -> egui::Response {
         theme::palette(ui).sunken
     })
     .corner_radius(CornerRadius::same(theme::RADIUS_SMALL))
-    .min_size(egui::vec2(0.0, 34.0));
+    .min_size(egui::vec2(0.0, 38.0));
 
     ui.add_enabled(enabled, btn)
 }
@@ -279,7 +279,7 @@ pub fn dot(ui: &mut egui::Ui, color: egui::Color32) {
 pub fn badge(ui: &mut egui::Ui, text: &str, fill: egui::Color32, ink: egui::Color32) {
     egui::Frame::new()
         .fill(fill)
-        .corner_radius(CornerRadius::same(4))
+        .corner_radius(CornerRadius::same(6))
         .inner_margin(egui::Margin::symmetric(6, 1))
         .show(ui, |ui| {
             ui.label(egui::RichText::new(text).size(11.0).strong().color(ink));
